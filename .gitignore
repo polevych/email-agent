@@ -1,0 +1,9 @@
+.env
+token.json
+credentials.json
+processed_emails.json
+last_run.txt
+agent.log
+agent.log.old
+__pycache__/
+venv/
