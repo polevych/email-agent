@@ -260,13 +260,19 @@ def run() -> None:
             log.info("  • [%s] %s%s", item['subject'], item['action'], due)
 
     if result['important_ids']:
-        label_id = get_or_create_label(service, IMPORTANT_LABEL)
-        log.info("🔴 IMPORTANT (%d emails labeled)", len(result['important_ids']))
-        for email_id in result['important_ids']:
-            apply_label(service, email_id, label_id)
-            reason = result['important_reasons'].get(email_id, '')
-            subject = next((e['subject'] for e in emails if e['id'] == email_id), email_id)
-            log.info("  • %s: %s", subject, reason)
+        valid_ids = {e['id'] for e in emails}
+        important_ids = [eid for eid in result['important_ids'] if eid in valid_ids]
+        skipped = set(result['important_ids']) - valid_ids
+        if skipped:
+            log.warning("LLM returned unknown email IDs (hallucinated), skipping: %s", skipped)
+        if important_ids:
+            label_id = get_or_create_label(service, IMPORTANT_LABEL)
+            log.info("🔴 IMPORTANT (%d emails labeled)", len(important_ids))
+            for email_id in important_ids:
+                apply_label(service, email_id, label_id)
+                reason = result['important_reasons'].get(email_id, '')
+                subject = next((e['subject'] for e in emails if e['id'] == email_id), email_id)
+                log.info("  • %s: %s", subject, reason)
 
     save_cache(cache, [e['id'] for e in emails])
 
